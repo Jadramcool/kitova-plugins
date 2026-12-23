@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "hostVersion": "0.2.0-beta.5",
+  "pluginApiVersion": 1,
+  "files": {
+    "shared/displayScale.ts": "127b4d61a7ae8380aa27a6b7932d6fc7f73026b4dfe4af09ac1b3438f014e8c1",
+    "shared/styles/tokens.css": "7f948dc9cf89cf2b462bda0bc77cea341a5c9ded09f9c6522c03e90de876ead3",
+    "shared/styles/base.css": "392e4c02c0ee023196bac4ba850efaa21fa44c9df18cfc10077419f98f2d5dac",
+    "shared/sdk/plugin.schema.json": "852108f26786b9528b60afc4ea06c50314ad3d9d80a10dbc8d77a69a7e453e8c",
+    "shared/sdk/kitova-globals.d.ts": "e9896005be1c3df66438cf4cc99040feb2cc71bfc6710889cf0a76fbb337eb21"
+  }
+}

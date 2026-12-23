@@ -1,0 +1,323 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Kitova Plugin Manifest",
+  "type": "object",
+  "required": ["id", "name", "version"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]{1,64}$",
+      "description": "插件唯一 ID，必须与插件目录名一致"
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 32,
+      "description": "显示名称"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "语义化版本号"
+    },
+    "apiVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1,
+      "description": "插件 API 版本。当前宿主支持 v1；缺省按 v1 处理"
+    },
+    "minHostVersion": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "最低宿主版本；Host 低于此版本时插件会被标记为加载失败"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "一句话描述"
+    },
+    "system": {
+      "type": "boolean",
+      "default": false,
+      "description": "【宿主保留】仅供宿主自带的系统插件（id 为 system、位于系统插件目录）声明。声明后该插件免授权、不可卸载，其功能的执行由宿主负责。普通插件目录里声明它会被判为加载失败"
+    },
+    "entry": {
+      "type": "string",
+      "default": "index.html",
+      "description": "入口 HTML 文件（相对插件目录）"
+    },
+    "background": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry"],
+      "description": "统一后台入口（推荐）。每个插件最多运行 1 个隔离的 plugin-{id}:bg 隐藏 WebView（不与可见窗口 plugin-{id} 共享或互抢），统一承接 launcherProvider、dynamicFeatures、静默 action 快路径和常驻后台逻辑。",
+      "properties": {
+        "entry": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "description": "统一后台 HTML 入口（相对插件目录）"
+        }
+      }
+    },
+    "dynamicFeatures": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry"],
+      "description": "【旧版兼容，建议改用 background.entry】后台动态功能注册页面。运行时同样托管在 plugin-{id}:bg 中，若未声明 background 或非 native launcherProvider，注册完成后自动关闭释放内存。",
+      "properties": {
+        "entry": {
+          "type": "string",
+          "description": "后台动态功能注册页面（相对插件目录的 HTML）；页面通过 KitovaDynamicFeatures.register 上报条目"
+        }
+      }
+    },
+    "launcherProvider": {
+      "type": "object",
+      "description": "后台快捷面板 provider 配置（可选）。native: true 与 entry 互斥：声明 native: true 由原生 sidecar 直接提供实时搜索与激活（零 WebView 进程）；或声明 entry（旧版兼容，建议改用 background.entry）在隔离的 plugin-{id}:bg 隐藏 WebView 中运行。插件须已授权、启用且声明 launcher:provide（native 模式还须声明 native 权限与 native.command）",
+      "additionalProperties": false,
+      "properties": {
+        "entry": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "description": "WebView provider 页面入口（相对路径）；与 native: true 互斥"
+        },
+        "native": {
+          "type": "boolean",
+          "default": false,
+          "description": "是否由原生 sidecar 直接执行 launcher_query / launcher_activate，完全不启动后台隐藏 WebView；与 entry 互斥"
+        }
+      },
+      "oneOf": [{ "required": ["native"] }, { "required": ["entry"] }]
+    },
+    "hotkey": {
+      "type": "string",
+      "description": "全局热键（可选），格式如 ctrl+alt+shift+h，按下即打开插件窗口",
+      "pattern": "^((ctrl|alt|shift|super|shift|command|option)\\+)*[a-z0-9]$"
+    },
+    "window": {
+      "type": "object",
+      "description": "插件窗口尺寸、装饰与形态（可选；缺省 520×460 且有系统标题栏）。声明 mode: \"popup\" 时启用即来即去轻量浮窗（默认 380×440、无任务栏按钮、无边框、置顶、失焦即关）。",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["normal", "popup"],
+          "default": "normal",
+          "description": "窗口形态：normal 为常规工具窗口；popup 为即来即去轻量浮窗（无任务栏按钮、默认置顶与失焦自动关闭）"
+        },
+        "width": { "type": "number", "minimum": 200, "maximum": 3840 },
+        "height": { "type": "number", "minimum": 160, "maximum": 2160 },
+        "minWidth": { "type": "number", "minimum": 200, "maximum": 3840 },
+        "minHeight": { "type": "number", "minimum": 160, "maximum": 2160 },
+        "decorations": {
+          "type": "boolean",
+          "default": true,
+          "deprecated": true,
+          "description": "【已废弃兼容字段，新清单请改用 chrome】仅在未声明 chrome 时作为兜底映射（true → native，false → custom）"
+        },
+        "chrome": {
+          "type": "string",
+          "enum": ["native", "host", "custom"],
+          "description": "窗口外壳：native 使用系统标题栏；host 由 Kitova 提供标题栏与 footer；custom 由插件页面自绘。popup 默认 custom；normal 缺省时按 decorations 兼容旧清单"
+        },
+        "themeSync": {
+          "type": "string",
+          "enum": ["mode-only", "follow-host", "custom"],
+          "default": "mode-only",
+          "description": "主程序主题与皮肤同步策略：mode-only（默认）仅同步深浅色；follow-host 完整同步深浅色、皮肤、背景透明参数与全量 --kt-* 令牌；custom 不自动注入样式，仅提供只读 KitovaTheme API"
+        },
+        "resizable": { "type": "boolean", "default": true },
+        "closeOnBlur": {
+          "type": "boolean",
+          "description": "失焦后自动关闭窗口。popup 默认 true，normal 默认 false"
+        },
+        "anchor": {
+          "type": "string",
+          "enum": ["center", "cursor", "tray"],
+          "default": "center",
+          "description": "popup 弹出位置锚点：center（居中）/ cursor（鼠标附近）/ tray（系统托盘附近）"
+        },
+        "alwaysOnTop": {
+          "type": "boolean",
+          "description": "是否置顶显示。popup 默认 true，normal 默认 false"
+        }
+      }
+    },
+    "tray": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "声明式原生系统托盘（任务栏轻量模式）。由宿主使用 Windows 原生 API 代管托盘图标与右键菜单，常驻态零额外 WebView 内存；点击时才按需弹出窗口或执行功能。",
+      "properties": {
+        "tooltip": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "悬停提示文案（默认插件名）"
+        },
+        "icon": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "description": "插件目录内的 PNG 托盘图标相对路径；缺失或无效时回退宿主默认图标"
+        },
+        "click": {
+          "type": "string",
+          "enum": ["open", "action", "none"],
+          "default": "open",
+          "description": "左键单击托盘行为：open 打开/切换窗口；action 执行 clickFeatureId；none 无操作"
+        },
+        "clickFeatureId": {
+          "type": "string",
+          "description": "click 为 action 时要执行的本插件功能 ID（支持 action / module / headless action）"
+        },
+        "menu": {
+          "type": "array",
+          "maxItems": 16,
+          "description": "右键菜单项（为空时宿主自动补一条“打开插件”）",
+          "items": {
+            "type": "object",
+            "required": ["id", "label"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9_-]{1,64}$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "featureId": {
+                "type": "string",
+                "description": "点击后执行的本插件功能 ID"
+              },
+              "openWindow": {
+                "type": "boolean",
+                "default": false,
+                "description": "点击后打开/切换插件窗口"
+              },
+              "enabled": {
+                "type": "boolean",
+                "default": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "storage",
+          "clipboard:read",
+          "clipboard:write",
+          "clipboard",
+          "notification",
+          "hotkey",
+          "native",
+          "quick-input:read",
+          "launcher:provide",
+          "dynamic-features:register"
+        ]
+      },
+      "description": "声明的权限集合（缺省 = [storage]）。安装后需用户在面板中授权；清单变更后需重新授权。注意：没在这里声明的权限，即使已授权也调不通",
+      "x-enumDescriptions": {
+        "clipboard": "【旧名，建议改用细粒度】等价于 clipboard:read + clipboard:write，宿主会自动展开",
+        "quick-input:read": "读取用户在快捷面板显式粘贴、并交给当前功能的一次性输入；需要在 feature.quickInput 中声明兼容类型",
+        "launcher:provide": "注册插件生命周期内的实时结果 provider；声明 launcherProvider 时完整窗口未打开也可由宿主启动隐藏 provider 页。空 query 返回空数组，结果最多 50 条，激活时只回传当前查询生成的 opaque id",
+        "dynamic-features:register": "向工具箱 / 快捷入口注册运行时动态条目（例如场景切换的各个模式）；声明 dynamicFeatures 时宿主会启动隐藏后台页，条目可指向本插件的无头 action"
+      }
+    },
+    "features": {
+      "type": "array",
+      "description": "插件暴露的功能。声明后会出现在「工具箱」里：action（配合 headless: true 静默无界面执行；否则打开/聚焦插件窗口并派发 kitova:action）、module（打开独立窗口/页面）。不声明则插件只是一个独立窗口应用",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,64}$",
+            "description": "插件内唯一的功能 ID"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["action", "module"],
+            "description": "action=动作入口（配合 headless: true 真正无界面静默执行；否则打开/聚焦插件窗口并派发 kitova:action）；module=独立窗口/页面模块"
+          },
+          "name": {
+            "type": "string",
+            "description": "显示名称"
+          },
+          "icon": {
+            "type": "string",
+            "description": "功能图标。**推荐用系统图标字体（Segoe Fluent Icons / Segoe MDL2 Assets）的码位**，用 \\uXXXX 转义书写，如 \"\\ue77f\"（剪贴板）—— 这样图标尺寸走设计令牌、颜色跟随文字、主题自适应。码位必须同时存在于 Fluent Icons 与 MDL2 Assets（Win11 / Win10 各命中一套），否则另一代系统上会掉成豆腐块；例如秒表在 MDL2 里应写 \\ue916 而不是 \\ue917。也兼容 emoji（如 \"🧹\"），但观感会与系统图标不一致。可选。"
+          },
+          "description": {
+            "type": "string",
+            "description": "一句话说明，可选"
+          },
+          "entry": {
+            "type": "string",
+            "description": "module 的界面入口（相对插件目录的 HTML），宿主打开该功能时使用此路径。action 只有声明 headless 时才提供此项（无头动作执行页）；host 功能不应有（界面由宿主负责）"
+          },
+          "headless": {
+            "type": "boolean",
+            "default": false,
+            "description": "仅普通插件的 action 可用：静默执行 entry 并回传结果，不打开可见窗口（优先投递到常驻 plugin-{id}:bg，否则临时创建隐藏 WebView）。插件通过 KitovaAction.onRun 的返回值或 KitovaAction.respond(requestId, result) 回传 { ok, message }；15 秒内没有结果视为超时"
+          },
+          "host": {
+            "type": "boolean",
+            "default": false,
+            "description": "【宿主保留】表示该功能由宿主实现（系统插件的内置能力），因此不需要 entry。只有系统插件可以声明它，普通插件声明会被剔除"
+          },
+          "permissions": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "该功能启动后的能力范围，必须是插件 permissions 的子集。宿主从工具箱启动该功能时会同时按此列表限制能力桥；从插件页直接打开完整插件则使用插件级 permissions"
+          },
+          "quickInput": {
+            "type": "array",
+            "uniqueItems": true,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "enum": ["text", "json", "files", "images"]
+            },
+            "description": "可从快捷面板接收的粘贴内容类型。声明非空数组时，插件和该功能都必须包含 quick-input:read 权限；JSON 同时属于 text，图片同时属于 files。"
+          }
+        }
+      }
+    },
+    "native": {
+      "type": "object",
+      "description": "原生 sidecar 进程（可选）。需声明 native 权限；首次调用时由宿主拉起，默认随窗口销毁回收；声明 keepAlive / autostart 时可按 sidecar 确认结果在后台保活或随宿主自启",
+      "properties": {
+        "command": {
+          "type": "string",
+          "description": "可执行文件路径，相对插件目录（必须在插件目录内，禁止绝对路径与 ..）"
+        },
+        "args": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "启动参数"
+        },
+        "keepAlive": {
+          "type": "boolean",
+          "default": false,
+          "description": "窗口销毁后允许 sidecar 在后台保活（宿主会调用 background_status，仅返回 { keepAlive: true } 时保留）"
+        },
+        "autostart": {
+          "type": "boolean",
+          "default": false,
+          "description": "宿主启动时自动在后台拉起 sidecar 并调用 background_start（不创建 WebView，隐含 keepAlive）"
+        }
+      },
+      "required": ["command"]
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "$schema": "../../shared/sdk/plugin.schema.json",
+  "id": "flutter-packager",
+  "name": "Flutter 调试工作台",
+  "version": "2.4.0",
+  "description": "聚焦 Flutter 调试、ADB 无线连接、打包、Git 与独立真机抓包（hudsucker）的桌面工作台",
+  "entry": "index.html",
+  "permissions": [
+    "native",
+    "storage",
+    "clipboard:write"
+  ],
+  "window": {
+    "width": 1360,
+    "height": 860,
+    "minWidth": 1080,
+    "minHeight": 720,
+    "decorations": false,
+    "chrome": "host",
+    "themeSync": "follow-host",
+    "resizable": true
+  },
+  "native": {
+    "command": "native/flutter-sidecar.exe",
+    "args": []
+  },
+  "features": [
+    {
+      "id": "workspace",
+      "kind": "module",
+      "name": "Flutter 调试工作台",
+      "icon": "",
+      "description": "Flutter 调试、ADB 扫码 / 配对码无线连接、打包与 Git 三条主工作流，测试和自定义命令按需使用",
+      "entry": "index.html",
+      "permissions": [
+        "native",
+        "storage",
+        "clipboard:write"
+      ]
+    }
+  ]
+}

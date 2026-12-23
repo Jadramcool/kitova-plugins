@@ -1,0 +1,100 @@
+name: Plugins CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugins-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Windows / plugin checks
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_TERM_COLOR: always
+      RUST_BACKTRACE: "1"
+      PYTHONIOENCODING: "utf-8"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11.17.0
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24.18.0
+          cache: pnpm
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: 3.13.2
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.96.1
+          components: rustfmt, clippy
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            packages/api-workbench-src/native/api-sidecar -> target
+            packages/file-toolkit-src/native/file-sidecar -> target
+            packages/flutter-packager-src/native/flutter-sidecar -> target
+            packages/local-search-src/native/local-search-sidecar -> target
+            packages/network-toolbox-src/native/network-sidecar -> target
+            packages/qrcode-src/native/qr-core -> target
+            packages/qrcode-src/native/qr-sidecar -> target
+            packages/scene-switcher-src/native/scene-sidecar -> target
+            packages/sys-ai-monitor-src/native/sys-ai-sidecar -> target
+            packages/sysinfo-src/native/sysinfo-sidecar -> target
+          cache-on-failure: true
+
+      - name: Install JavaScript dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Warm Cargo dependencies for offline plugin tests
+        shell: pwsh
+        run: |
+          $manifests = @(
+            "packages/api-workbench-src/native/api-sidecar/Cargo.toml",
+            "packages/file-toolkit-src/native/file-sidecar/Cargo.toml",
+            "packages/flutter-packager-src/native/flutter-sidecar/Cargo.toml",
+            "packages/local-search-src/native/local-search-sidecar/Cargo.toml",
+            "packages/network-toolbox-src/native/network-sidecar/Cargo.toml",
+            "packages/qrcode-src/native/qr-core/Cargo.toml",
+            "packages/qrcode-src/native/qr-sidecar/Cargo.toml",
+            "packages/scene-switcher-src/native/scene-sidecar/Cargo.toml",
+            "packages/sys-ai-monitor-src/native/sys-ai-sidecar/Cargo.toml",
+            "packages/sysinfo-src/native/sysinfo-sidecar/Cargo.toml"
+          )
+
+          foreach ($manifest in $manifests) {
+            Write-Host "::group::cargo fetch $manifest"
+            cargo fetch --locked --manifest-path $manifest
+            if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+            }
+            Write-Host "::endgroup::"
+          }
+
+      - name: Run plugin checks
+        run: pnpm run check

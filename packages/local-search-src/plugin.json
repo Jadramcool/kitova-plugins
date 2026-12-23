@@ -1,0 +1,50 @@
+{
+  "$schema": "../../shared/sdk/plugin.schema.json",
+  "id": "local-search",
+  "name": "本地搜索",
+  "version": "0.6.0",
+  "apiVersion": 1,
+  "minHostVersion": "0.2.0",
+  "description": "Everything 驱动的本地文件搜索工作台，支持分类、预览、打开定位与原生 Sidecar 快捷面板实时搜索",
+  "entry": "index.html",
+  "launcherProvider": {
+    "native": true
+  },
+  "permissions": [
+    "native",
+    "storage",
+    "clipboard:write",
+    "launcher:provide"
+  ],
+  "window": {
+    "width": 1200,
+    "height": 820,
+    "minWidth": 980,
+    "minHeight": 640,
+    "decorations": false,
+    "chrome": "custom",
+    "themeSync": "follow-host",
+    "resizable": true
+  },
+  "native": {
+    "command": "native/local-search-sidecar.exe",
+    "args": [],
+    "keepAlive": true
+  },
+  "features": [
+    {
+      "id": "search",
+      "kind": "module",
+      "name": "本地搜索",
+      "icon": "\ue721",
+      "description": "Everything 驱动的本机文件与文件夹实时搜索",
+      "entry": "index.html",
+      "permissions": [
+        "native",
+        "storage",
+        "clipboard:write",
+        "launcher:provide"
+      ]
+    }
+  ]
+}
