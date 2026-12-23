@@ -2,8 +2,8 @@
 """从 Kitova 宿主仓库同步共享样式、displayScale 与插件契约文件。
 
 用法：
-    python scripts/sync_from_host.py                  # 默认读取 ../Kitova
-    python scripts/sync_from_host.py --host D:/Kitova # 指定宿主路径
+    python scripts/sync_from_host.py                  # 默认读取 ../kitova
+    python scripts/sync_from_host.py --host D:/kitova # 指定宿主路径
     python scripts/sync_from_host.py --check          # 只检查是否与宿主一致
 """
 
@@ -57,8 +57,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="从 Kitova 宿主仓库同步 shared/ 与契约")
     parser.add_argument(
         "--host",
-        default=os.environ.get("KITOVA_HOST_DIR") or str(ROOT.parent / "Kitova"),
-        help="Kitova 宿主仓库路径（默认 ../Kitova 或 $KITOVA_HOST_DIR）",
+        default=os.environ.get("KITOVA_HOST_DIR") or str(ROOT.parent / "kitova"),
+        help="Kitova 宿主仓库路径（默认 ../kitova 或 $KITOVA_HOST_DIR）",
     )
     parser.add_argument("--check", action="store_true", help="只检查差异，不写入")
     args = parser.parse_args()

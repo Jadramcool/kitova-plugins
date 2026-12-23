@@ -10,7 +10,7 @@ Kitova 官方插件与在线市场仓库。与宿主仓库 `Kitova` 完全解耦
 
 ```bash
 pnpm install
-pnpm run sync:host      # 从 ../Kitova 同步 shared/ 与 SDK 契约
+pnpm run sync:host      # 从 ../kitova 同步 shared/ 与 SDK 契约
 pnpm run check          # 版本/契约校验 + lint + vitest + 插件构建与 Rust sidecar 测试
 pnpm run build:market   # 构建全部在架插件 ZIP 并刷新 market/index.json 与 artifact.json
 ```
