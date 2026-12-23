@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -66,6 +67,21 @@ def validate(entries: list[dict]) -> None:
     print(f"构建映射校验通过：{len(entries)} 个在架插件")
 
 
+def refresh_index_hashes(market: Path) -> None:
+    """规范化 ZIP 会改变字节内容；按最新文件重算 SHA-256 并写回 index.json。"""
+    index_path = market / "index.json"
+    index = json.loads(index_path.read_text(encoding="utf-8"))
+    for entry in index.get("plugins") or []:
+        archive = market / str(entry.get("download") or "")
+        if archive.is_file():
+            entry["sha256"] = hashlib.sha256(archive.read_bytes()).hexdigest()
+    index_path.write_text(
+        json.dumps(index, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+
+
 def main() -> int:
     try:
         sys.stdout.reconfigure(errors="replace")
@@ -90,6 +106,7 @@ def main() -> int:
     normalized = normalize_market_zips(MARKET)
     if normalized:
         print(f"规范化 {normalized} 个 ZIP（固定时间戳与文件顺序）")
+    refresh_index_hashes(MARKET)
     artifact = write_artifact(MARKET, PACKAGES, host_version(ROOT))
     print(f"市场锁定已写入 {artifact.relative_to(ROOT).as_posix()}")
     run("check_versions.py", "--require-zips")
